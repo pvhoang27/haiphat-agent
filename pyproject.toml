@@ -1,0 +1,17 @@
+[project]
+name = "haiphat-agent"
+version = "0.1.0"
+description = "Agent xưởng bạt Hải Phát: tính toán, tư vấn, lên đơn sheet — dừng hỏi người thật khi gặp câu khó"
+requires-python = ">=3.11"
+# haiphat_core: symlink tới ../haiphat-core (không nằm trong repo)
+dependencies = ["langgraph", "langchain-ollama"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["agent"]
