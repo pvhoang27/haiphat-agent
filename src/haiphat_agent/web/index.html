@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Hải Phát</title>
+<style>
+  :root { --bg:#f6f7f9; --panel:#fff; --line:#e3e6ea; --text:#1d2330; --muted:#6b7280;
+          --khach:#eef1f5; --bot:#e8f0ff; --accent:#2f6fed; --warn:#b45309; --warnbg:#fff7e6; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.5 system-ui, sans-serif; color:var(--text); background:var(--bg);
+         display:grid; grid-template-columns:220px 1fr 300px; height:100vh; }
+  aside, main, section { overflow:auto; }
+  aside { background:var(--panel); border-right:1px solid var(--line); padding:12px; }
+  section { background:var(--panel); border-left:1px solid var(--line); padding:12px; }
+  h1 { font-size:15px; margin:0 0 2px; } h2 { font-size:12px; text-transform:uppercase; color:var(--muted); margin:16px 0 6px; }
+  .muted { color:var(--muted); font-size:12px; }
+  .row { display:flex; gap:6px; } input, textarea { font:inherit; padding:7px 9px; border:1px solid var(--line); border-radius:6px; width:100%; }
+  button { font:inherit; padding:7px 12px; border:0; border-radius:6px; background:var(--accent); color:#fff; cursor:pointer; white-space:nowrap; }
+  button.ghost { background:none; color:var(--muted); padding:2px 6px; } button:disabled { opacity:.5; cursor:wait; }
+  #ds div { padding:7px 9px; border-radius:6px; cursor:pointer; display:flex; justify-content:space-between; }
+  #ds div.on { background:var(--bot); font-weight:600; }
+  main { display:flex; flex-direction:column; }
+  #chat { flex:1; overflow:auto; padding:16px 20px; display:flex; flex-direction:column; gap:6px; }
+  .msg { max-width:75%; padding:8px 12px; border-radius:10px; white-space:pre-wrap; }
+  .khach { background:var(--khach); align-self:flex-start; }
+  .bot { background:var(--bot); align-self:flex-end; }
+  .tool { align-self:flex-end; max-width:75%; font:12px/1.4 ui-monospace, monospace; color:var(--muted); }
+  .tool summary { cursor:pointer; } .tool pre { margin:4px 0 0; white-space:pre-wrap; background:var(--bg); padding:6px 8px; border-radius:6px; }
+  .tool.loi summary { color:#b91c1c; }
+  #nhap { border-top:1px solid var(--line); padding:10px 20px; background:var(--panel); }
+  #cho { display:none; background:var(--warnbg); border:1px solid #f5d29a; border-radius:8px; padding:10px; margin-bottom:8px; }
+  #cho b { color:var(--warn); }
+  #don { white-space:pre-wrap; font-size:13px; background:var(--bg); padding:10px; border-radius:8px; }
+  #trangthai { font-size:12px; color:var(--muted); margin-top:6px; min-height:18px; }
+</style>
+</head>
+<body>
+<aside>
+  <h1>Agent Hải Phát</h1>
+  <div class="muted" id="model"></div>
+  <h2>Khách</h2>
+  <div class="row"><input id="ten" placeholder="Tên khách mới"><button onclick="moi()">+</button></div>
+  <div id="ds" style="margin-top:8px"></div>
+</aside>
+
+<main>
+  <div id="chat"><div class="muted">Tạo khách mới bên trái rồi gõ tin như khách nhắn.</div></div>
+  <div id="nhap">
+    <div id="cho">
+      <b>⚠️ CẦN NGƯỜI</b> — <span id="lydo"></span>
+      <textarea id="tl" rows="2" style="margin-top:6px" placeholder="Câu nhân viên gửi khách"></textarea>
+      <div class="row" style="margin-top:6px"><button onclick="tra_loi()">Gửi khách (agent chạy tiếp)</button></div>
+    </div>
+    <div class="row"><textarea id="tin" rows="2" placeholder="Tin khách… (Enter gửi, Shift+Enter xuống dòng)"></textarea>
+      <button id="gui" onclick="gui()">Tin khách</button></div>
+    <div id="trangthai"></div>
+  </div>
+</main>
+
+<section>
+  <h2>Đơn hàng (state)</h2>
+  <div id="don">—</div>
+  <h2>Chú thích</h2>
+  <div class="muted">🔧 = agent gọi tool (bấm để xem tham số + kết quả). Số tiền trong báo giá do code tính.</div>
+</section>
+
+<script>
+let khach = null, timer = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+async function api(path, method = "GET", body) {
+  const r = await fetch(path, {method, headers: {"Content-Type": "application/json"}, body: body && JSON.stringify(body)});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.detail || r.status);
+  return j;
+}
+
+async function ds() {
+  const list = await api("/api/threads");
+  $("ds").innerHTML = list.map(k => `<div class="${k === khach ? "on" : ""}" onclick="chon('${esc(k)}')">
+    <span>${esc(k)}</span><button class="ghost" title="Xoá" onclick="event.stopPropagation(); xoa('${esc(k)}')">✕</button></div>`).join("");
+}
+
+function ve(v) {
+  const c = $("chat"); c.innerHTML = "";
+  for (const m of v.messages) {
+    if (m.role === "khach" || m.role === "bot") c.insertAdjacentHTML("beforeend", `<div class="msg ${m.role}">${esc(m.text)}</div>`);
+    else if (m.role === "tool_call") c.insertAdjacentHTML("beforeend",
+      `<details class="tool"><summary>🔧 ${m.name}(${esc(Object.entries(m.args).map(([k, x]) => `${k}=${JSON.stringify(x)}`).join(", "))})</summary></details>`);
+    else { const d = [...c.querySelectorAll("details.tool")].pop();
+      if (d) { d.insertAdjacentHTML("beforeend", `<pre>${esc(m.text)}</pre>`); if (/^(LỖI|Error)/.test(m.text)) d.classList.add("loi"); } }
+  }
+  c.scrollTop = c.scrollHeight;
+  $("don").textContent = v.don;
+  $("cho").style.display = v.cho_nguoi ? "block" : "none";
+  if (v.cho_nguoi) { $("lydo").textContent = v.cho_nguoi.ly_do; $("tl").value = v.cho_nguoi.cau_nhap || ""; }
+  if (v.giay != null) $("trangthai").textContent = `Lượt vừa rồi: ${v.giay}s`;
+}
+
+async function chon(k) { khach = k; ve(await api(`/api/threads/${encodeURIComponent(k)}`)); ds(); }
+function moi() { const k = $("ten").value.trim(); if (!k) return; $("ten").value = ""; khach = k; $("chat").innerHTML = ""; $("don").textContent = "—"; $("cho").style.display = "none"; ds(); }
+async function xoa(k) { await api(`/api/threads/${encodeURIComponent(k)}`, "DELETE"); if (k === khach) { khach = null; $("chat").innerHTML = ""; } ds(); }
+
+async function chay(path, text) {
+  if (!khach) return alert("Tạo hoặc chọn khách trước");
+  $("gui").disabled = true; const t0 = Date.now();
+  timer = setInterval(() => $("trangthai").textContent = `⏳ agent đang chạy… ${Math.round((Date.now() - t0) / 1000)}s`, 500);
+  try { ve(await api(`/api/threads/${encodeURIComponent(khach)}/${path}`, "POST", {text})); ds(); }
+  catch (e) { $("trangthai").textContent = "❌ " + e.message; }
+  finally { clearInterval(timer); $("gui").disabled = false; }
+}
+function gui() { const t = $("tin").value.trim(); if (!t) return; $("tin").value = "";
+  $("chat").insertAdjacentHTML("beforeend", `<div class="msg khach">${esc(t)}</div>`); chay("messages", t); }
+function tra_loi() { const t = $("tl").value.trim(); if (t) chay("resume", t); }
+
+$("tin").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); gui(); } });
+api("/api/info").then(i => $("model").textContent = `${i.model} · thinking ${i.think ? "bật" : "tắt"}`);
+ds();
+</script>
+</body>
+</html>

@@ -16,6 +16,7 @@ src/haiphat_agent/
   prompts.py   prompt hệ thống
   utils.py     tạo chat model Ollama
   chat.py      chat thử trong terminal
+  web/         giao diện web chat thử (FastAPI + 1 trang HTML)
 tests/unit_tests/         không cần Ollama (model giả trả lời theo kịch bản)
 tests/integration_tests/  chạy model thật (chậm)
 langgraph.json · Makefile · .env.example
@@ -41,14 +42,15 @@ Chốt chặn: tool lỗi `max_tool_errors` (3) lần trong 1 lượt, hoặc s�
 
 ```bash
 ln -s ../haiphat-core/haiphat_core haiphat_core   # lõi nghiệp vụ (chỉ có trên máy, đã gitignore)
-uv venv && uv pip install -e ".[dev]"
+uv venv && uv pip install -e ".[dev,ui]"
 make test                  # unit test, không cần Ollama
-THINK=1 make chat          # chat thử (cần Ollama + qwen3)
+make ui                    # giao diện web http://localhost:8100 (cần Ollama + qwen3)
+make chat                  # hoặc chat trong terminal
 ```
 
 ## Trạng thái (bước 1)
 
-Đã xong: graph, 4 tool, interrupt, chốt chặn lỗi, 14 unit test. Thử với **qwen3 1.7B** trên laptop:
+Đã xong: graph, 4 tool, interrupt, chốt chặn lỗi, giao diện web, 15 unit test. Thử với **qwen3 1.7B** trên laptop:
 
 | | Kết quả |
 |---|---|

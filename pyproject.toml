@@ -6,7 +6,8 @@ requires-python = ">=3.11,<4.0"
 dependencies = ["langgraph>=1.2.11", "langchain-ollama>=1.2.0"]
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff"]
+ui = ["fastapi", "uvicorn"]
+dev = ["pytest", "ruff", "httpx"]
 
 [build-system]
 requires = ["setuptools>=73.0.0", "wheel"]
@@ -14,10 +15,14 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
 # haiphat_core = symlink tới ../haiphat-core (lõi nghiệp vụ, chỉ trên máy, đã gitignore)
-packages = ["haiphat_agent", "haiphat_core"]
+packages = ["haiphat_agent", "haiphat_agent.web", "haiphat_core"]
+
+[tool.setuptools.package-data]
+"haiphat_agent.web" = ["*.html"]
 
 [tool.setuptools.package-dir]
 "haiphat_agent" = "src/haiphat_agent"
+"haiphat_agent.web" = "src/haiphat_agent/web"
 "haiphat_core" = "haiphat_core"
 
 [tool.pytest.ini_options]
