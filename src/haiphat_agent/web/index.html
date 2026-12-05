@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agent Hải Phát</title>
 <style>
-  :root { --bg:#f6f7f9; --panel:#fff; --line:#e3e6ea; --text:#1d2330; --muted:#6b7280;
-          --khach:#eef1f5; --bot:#e8f0ff; --accent:#2f6fed; --warn:#b45309; --warnbg:#fff7e6; }
+  :root { color-scheme:dark; --bg:#14171c; --panel:#1b1f26; --line:#2b313b; --text:#d7dce3; --muted:#8b94a1;
+          --khach:#252b34; --bot:#1f3352; --accent:#3b6fd8; --warn:#f0b35a; --warnbg:#2e2618; --warnline:#5c4721; --loi:#f07a7a; }
   * { box-sizing: border-box; }
   body { margin:0; font:14px/1.5 system-ui, sans-serif; color:var(--text); background:var(--bg);
          display:grid; grid-template-columns:220px 1fr 300px; height:100vh; }
@@ -15,7 +15,7 @@
   section { background:var(--panel); border-left:1px solid var(--line); padding:12px; }
   h1 { font-size:15px; margin:0 0 2px; } h2 { font-size:12px; text-transform:uppercase; color:var(--muted); margin:16px 0 6px; }
   .muted { color:var(--muted); font-size:12px; }
-  .row { display:flex; gap:6px; } input, textarea { font:inherit; padding:7px 9px; border:1px solid var(--line); border-radius:6px; width:100%; }
+  .row { display:flex; gap:6px; } input, textarea { font:inherit; color:var(--text); background:var(--bg); padding:7px 9px; border:1px solid var(--line); border-radius:6px; width:100%; }
   button { font:inherit; padding:7px 12px; border:0; border-radius:6px; background:var(--accent); color:#fff; cursor:pointer; white-space:nowrap; }
   button.ghost { background:none; color:var(--muted); padding:2px 6px; } button:disabled { opacity:.5; cursor:wait; }
   #ds div { padding:7px 9px; border-radius:6px; cursor:pointer; display:flex; justify-content:space-between; }
@@ -27,9 +27,9 @@
   .bot { background:var(--bot); align-self:flex-end; }
   .tool { align-self:flex-end; max-width:75%; font:12px/1.4 ui-monospace, monospace; color:var(--muted); }
   .tool summary { cursor:pointer; } .tool pre { margin:4px 0 0; white-space:pre-wrap; background:var(--bg); padding:6px 8px; border-radius:6px; }
-  .tool.loi summary { color:#b91c1c; }
+  .tool.loi summary { color:var(--loi); }
   #nhap { border-top:1px solid var(--line); padding:10px 20px; background:var(--panel); }
-  #cho { display:none; background:var(--warnbg); border:1px solid #f5d29a; border-radius:8px; padding:10px; margin-bottom:8px; }
+  #cho { display:none; background:var(--warnbg); border:1px solid var(--warnline); border-radius:8px; padding:10px; margin-bottom:8px; }
   #cho b { color:var(--warn); }
   #don { white-space:pre-wrap; font-size:13px; background:var(--bg); padding:10px; border-radius:8px; }
   #trangthai { font-size:12px; color:var(--muted); margin-top:6px; min-height:18px; }
