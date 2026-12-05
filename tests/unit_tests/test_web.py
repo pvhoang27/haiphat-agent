@@ -21,13 +21,13 @@ def goi(ten, args, i):
 
 def test_chat_va_cho_nguoi(monkeypatch):
     model = ModelGia(messages=iter([goi("ghi_tam", {"ngang": 4, "cao": 3, "loai": "xám"}, 1), goi("bao_gia", {}, 2),
-                                    AIMessage("Dạ 660.000 đồng ạ"),
                                     goi("goi_nguoi", {"ly_do": "xin giảm giá", "cau_nhap": "Dạ em hỏi lại ạ"}, 3)]))
     monkeypatch.setattr(G, "load_chat_model", lambda ctx: model)
     c = TestClient(W.app)
 
     v = c.post("/api/threads/an/messages", json={"text": "cao 3 ngang 4 xám"}).json()
     assert [m["role"] for m in v["messages"]] == ["khach", "tool_call", "tool_kq", "tool_call", "tool_kq", "bot"]
+    assert "Tổng: 660.000 đồng" in v["messages"][-1]["text"]
     assert "ngang 4m × cao 3m" in v["don"] and v["cho_nguoi"] is None
 
     v = c.post("/api/threads/an/messages", json={"text": "bớt 50k"}).json()

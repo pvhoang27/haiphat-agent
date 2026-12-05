@@ -26,6 +26,7 @@ from haiphat_core.rules import (
 
 SO_DO_MIN, SO_DO_MAX = 0.3, 20  # mét. Ngoài khoảng này gần như chắc chắn là nhầm đơn vị (cm, hoặc "3" → 0.03)
 RONG = {"", "none", "null", "anh/chị", "khách"}  # giá trị model nhỏ hay điền cho trường nó không biết
+CHU_MAU = ("người nhận", "số điện thoại", "địa chỉ nhận", "ghi chú", "tên khách", "chưa có", "chưa biết")
 
 
 class LoiDon(ValueError):
@@ -91,6 +92,14 @@ def ghi_thong_tin(don: dict | None, *, loai=None, ten=None, sdt=None, dia_chi=No
     o = tu_dict(don)
     moi = {k: str(v).strip() for k, v in dict(ten=ten, sdt=sdt, dia_chi=dia_chi, ghi_chu=ghi_chu).items()
            if _rong(v) is not None}
+    for k in ("ten", "dia_chi"):  # model nhỏ hay chép chữ mô tả tham số ("tên người nhận") làm giá trị
+        if k in moi and any(c in moi[k].lower() for c in CHU_MAU):
+            raise LoiDon(f"{k} = '{moi[k]}' là chữ mẫu, không phải thông tin khách. Chỉ điền khi khách đã nói.")
+    if "sdt" in moi:
+        so = "".join(c for c in moi["sdt"] if c.isdigit())
+        if not 9 <= len(so) <= 11:
+            raise LoiDon(f"sdt = '{moi['sdt']}' không phải số điện thoại (9–11 chữ số). Chỉ điền khi khách đã gửi.")
+        moi["sdt"] = so
     if _rong(so_bo_phu_kien) is not None:
         try:
             moi["phu_kien"] = int(so_bo_phu_kien)
@@ -118,8 +127,13 @@ def tom_tat(don: dict | None) -> str:
                     ("Ghi chú", o.ghi_chu)):
         if v not in (None, ""):
             dong.append(f"- {nhan}: {v}")
-    thieu = ", ".join(thieu_de_gui_sheet(o)) or "không"
-    return "\n".join(dong or ["- (chưa có gì)"]) + f"\nCòn thiếu: {thieu}"
+    thieu = thieu_de_gui_sheet(o)
+    bao_gia_can = {"kích thước bạt", "loại bạt", "chia 2 bộ hay để nguyên 1 bộ"}
+    can_bao_gia = [x for x in thieu if x in bao_gia_can]
+    can_len_don = [x for x in thieu if x not in bao_gia_can]
+    return "\n".join([*(dong or ["- (chưa có gì)"]),
+                      f"Còn thiếu để BÁO GIÁ: {', '.join(can_bao_gia) or 'không — gọi bao_gia được'}",
+                      f"Còn thiếu để LÊN ĐƠN (chỉ hỏi khi khách đã chốt mua): {', '.join(can_len_don) or 'không'}"])
 
 
 def _tinh(o: Order, chia: bool) -> list[str]:

@@ -50,10 +50,10 @@ def ghi_thong_tin(runtime: Runtime, loai: str = "", ten: str = "", sdt: str = ""
 
     Args:
         loai: "xám" hoặc "caro" khi khách chọn loại sau khi đã gửi số đo.
-        ten: tên người nhận.
-        sdt: số điện thoại.
-        dia_chi: địa chỉ nhận hàng.
-        ghi_chu: ghi chú đơn ("không" nếu khách nói không có).
+        ten: tên khách đã nói, vd "Nam". Khách chưa nói thì để "".
+        sdt: số điện thoại khách đã gửi, vd "0912345678". Chưa gửi thì để "".
+        dia_chi: địa chỉ khách đã gửi, vd "12 Lê Lợi, Hà Nội". Chưa gửi thì để "".
+        ghi_chu: ghi chú khách dặn; khách nói không có thì "không".
         chia_2_bo: "có" = chia 2 bộ, "không" = để 1 bộ (tấm ngang > 6m).
         so_bo_phu_kien: số bộ phụ kiện, chỉ khi khách nói rõ.
     """
@@ -63,15 +63,18 @@ def ghi_thong_tin(runtime: Runtime, loai: str = "", ten: str = "", sdt: str = ""
 
 
 @tool
-def bao_gia(runtime: Runtime) -> str:
-    """Tính giá đơn hiện tại theo bảng giá shop, trả câu báo giá soạn sẵn. Gọi khi đơn có kích thước + loại bạt.
+def bao_gia(runtime: Runtime) -> Command:
+    """Tính giá đơn hiện tại theo bảng giá shop và GỬI THẲNG câu báo giá cho khách.
 
-    KHÔNG bao giờ tự tính tiền — luôn dùng tool này.
+    Gọi khi đơn đủ kích thước + loại bạt. KHÔNG bao giờ tự tính hay tự viết số tiền — luôn dùng tool này.
     """
     try:
-        return "Câu báo giá (gửi khách NGUYÊN VĂN, không sửa số):\n" + D.bao_gia(runtime.state.don)
+        cau = D.bao_gia(runtime.state.don)
     except D.LoiDon as e:
-        return f"LỖI: {e}"
+        return Command(update={"messages": [ToolMessage(f"LỖI: {e}", tool_call_id=runtime.tool_call_id)]})
+    # "return direct": câu báo giá do code soạn đi thẳng tới khách, LLM không viết lại (tránh sai số / bịa thêm)
+    return Command(update={"messages": [
+        ToolMessage("Đã gửi báo giá cho khách.", tool_call_id=runtime.tool_call_id), AIMessage(cau)]})
 
 
 @tool(parse_docstring=True)
@@ -87,7 +90,7 @@ def goi_nguoi(runtime: Runtime, ly_do: str, cau_nhap: str = "") -> Command:
     """
     # Dừng graph tới khi nhân viên trả lời: graph.invoke(Command(resume="câu gửi khách"), config)
     tra_loi = interrupt({"ly_do": ly_do, "cau_nhap": cau_nhap})
-    # Câu nhân viên = câu gửi khách (AIMessage) → graph.route_tools_output kết thúc lượt.
+    # Câu nhân viên = câu gửi khách (AIMessage) → graph.route_tools_output kết thúc lượt (như bao_gia).
     return Command(update={"messages": [
         ToolMessage(f"Nhân viên đã trả lời khách: {tra_loi}", tool_call_id=runtime.tool_call_id),
         AIMessage(tra_loi)]})

@@ -38,3 +38,14 @@ def test_thong_tin_sai(ngang, cao, loai, loi):
 def test_chua_co_kich_thuoc():
     with pytest.raises(D.LoiDon, match="số đo"):
         D.bao_gia({})
+
+
+@pytest.mark.parametrize("truong", [{"ten": "tên người nhận"}, {"dia_chi": "địa chỉ nhận hàng"},
+                                    {"sdt": "số điện thoại"}])
+def test_chu_mau_bi_tu_choi(truong):  # lỗi thật: model chép mô tả tham số làm giá trị
+    with pytest.raises(D.LoiDon):
+        D.ghi_thong_tin(D.ghi_tam(None, 4, 3), **truong)
+
+
+def test_sdt_chuan_hoa():
+    assert D.ghi_thong_tin({}, sdt="0912 345 678")["sdt"] == "0912345678"

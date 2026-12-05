@@ -36,17 +36,26 @@ def agent(monkeypatch):
     return tao
 
 
-def test_bao_gia(agent):
-    g = agent(goi("ghi_tam", {"ngang": 6, "cao": 2, "loai": "xám"}, 1), goi("bao_gia", {}, 2), AIMessage("xong"))
+def test_bao_gia_gui_thang_cho_khach(agent):
+    g = agent(goi("ghi_tam", {"ngang": 6, "cao": 2, "loai": "xám"}, 1), goi("bao_gia", {}, 2))
     kq = g.invoke({"messages": [("user", "ngang 6 cao 2 xám")]}, CFG, context=Context())
     assert kq["don"]["tams"][0]["ngang"] == 6
-    assert "Tổng: 660.000 đồng" in kq["messages"][-2].content  # kết quả tool bao_gia
-    assert kq["messages"][-1].content == "xong"
+    assert "Tổng: 660.000 đồng" in kq["messages"][-1].content  # câu cuối = câu code soạn, LLM không viết lại
+
+
+def test_bao_gia_goi_song_song_van_ket_thuc(agent):
+    """Lỗi thật: model gọi bao_gia + ghi_thong_tin cùng lúc rồi tự viết thêm câu bịa."""
+    song_song = AIMessage("", tool_calls=[{"name": "bao_gia", "args": {}, "id": "a"},
+                                          {"name": "ghi_thong_tin", "args": {"ten": "tên người nhận"}, "id": "b"}])
+    g = agent(goi("ghi_tam", {"ngang": 4, "cao": 3, "loai": "xám"}, 1), song_song, AIMessage("câu bịa"))
+    kq = g.invoke({"messages": [("user", "cao 3 ngang 4 xám tính tiền")]}, CFG, context=Context())
+    assert "Tổng: 660.000 đồng" in kq["messages"][-2].content or "660.000" in kq["messages"][-1].content
+    assert all(m.content != "câu bịa" for m in kq["messages"]) and kq["don"]["ten"] is None
 
 
 def test_don_nho_qua_cac_luot(agent):
     g = agent(goi("ghi_tam", {"ngang": 4, "cao": 3}, 1), AIMessage("hỏi loại"),
-              goi("ghi_thong_tin", {"loai": "caro"}, 2), AIMessage("ok"))
+              goi("ghi_thong_tin", {"loai": "caro"}, 2), goi("bao_gia", {}, 3))
     g.invoke({"messages": [("user", "ngang 4 cao 3")]}, CFG, context=Context())
     kq = g.invoke({"messages": [("user", "caro")]}, CFG, context=Context())
     assert kq["don"]["tams"][0]["loai"] == "bạt trong suốt caro"

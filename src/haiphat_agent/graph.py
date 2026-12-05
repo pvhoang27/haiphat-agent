@@ -1,7 +1,7 @@
 """Graph ReAct: LLM ⇄ tools, tới khi LLM trả lời chữ (hoặc nhân viên trả lời qua goi_nguoi).
 
     START → call_model ─(tool_calls)→ tools ─(chưa xong)→ call_model …
-                  └─(không)→ END         └─(nhân viên đã trả lời)→ END
+                  └─(không)→ END         └─(bao_gia / nhân viên đã gửi câu cho khách)→ END
 
 `graph` không gắn checkpointer (LangGraph server tự lo, langgraph.json trỏ vào đây). Chạy local thì
 `builder.compile(checkpointer=InMemorySaver())` — cần để nhớ từng khách và dùng `interrupt`.
@@ -64,9 +64,11 @@ def route_model_output(state: State) -> Literal["__end__", "tools"]:
 
 
 def route_tools_output(state: State) -> Literal["__end__", "call_model"]:
-    """Sau tools: goi_nguoi đã thêm câu nhân viên (AIMessage) → kết thúc; còn lại quay về LLM đọc kết quả tool."""
-    last = state.messages[-1]
-    return "__end__" if isinstance(last, AIMessage) and not last.tool_calls else "call_model"
+    """Sau tools: có tool đã gửi câu thẳng cho khách (bao_gia, goi_nguoi) → kết thúc lượt; không → quay về LLM."""
+    for m in reversed(state.messages):
+        if isinstance(m, AIMessage):
+            return "call_model" if m.tool_calls else "__end__"
+    return "call_model"
 
 
 builder = StateGraph(State, input_schema=InputState, context_schema=Context)
