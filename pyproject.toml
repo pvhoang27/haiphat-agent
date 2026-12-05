@@ -1,17 +1,35 @@
 [project]
 name = "haiphat-agent"
 version = "0.1.0"
-description = "Agent xưởng bạt Hải Phát: tính toán, tư vấn, lên đơn sheet — dừng hỏi người thật khi gặp câu khó"
-requires-python = ">=3.11"
-# haiphat_core: symlink tới ../haiphat-core (không nằm trong repo)
-dependencies = ["langgraph", "langchain-ollama"]
+description = "Agent bán hàng xưởng bạt Hải Phát (LangGraph + Ollama): tool tính giá / ghi đơn, dừng hỏi người khi gặp câu khó"
+requires-python = ">=3.11,<4.0"
+dependencies = ["langgraph>=1.2.11", "langchain-ollama>=1.2.0"]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = ["pytest", "ruff"]
 
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=73.0.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["agent"]
+# haiphat_core = symlink tới ../haiphat-core (lõi nghiệp vụ, chỉ trên máy, đã gitignore)
+packages = ["haiphat_agent", "haiphat_core"]
+
+[tool.setuptools.package-dir]
+"haiphat_agent" = "src/haiphat_agent"
+"haiphat_core" = "haiphat_core"
+
+[tool.pytest.ini_options]
+markers = ["integration: cần Ollama chạy model thật (chậm)"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "D"]
+ignore = ["D417"]
+pydocstyle.convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D"]
